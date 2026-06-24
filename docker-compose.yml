@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: msc_ai_backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/database:/workspace/database
+      - ./backend/documents:/workspace/documents
+    environment:
+      - PROJECT_NAME=MSC AI Hub
+      - API_V1_STR=/api/v1
+      # To scale to Postgres in production:
+      # - DATABASE_URL=postgresql://postgres:postgres@db:5432/msc_sales
+      # To connect to enterprise OpenAI LLM models:
+      # - LLM_PROVIDER=openai
+      # - OPENAI_API_KEY=your-api-key-here
+      # - OPENAI_MODEL=gpt-4o-mini
+      # - EMBEDDING_PROVIDER=openai
+      # To connect to remote ChromaDB server instead of local file:
+      # - CHROMA_HOST=chroma
+      # - CHROMA_PORT=8000
+    restart: unless-stopped
+    depends_on:
+      - chroma
+
+  chroma:
+    image: chromadb/chroma:0.4.24
+    container_name: msc_chroma
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/data
+    environment:
+      - IS_PERSISTENT=TRUE
+    restart: unless-stopped
+
+  # Optional Postgres Database service for scaling from SQLite
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: msc_postgres
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=postgres
+  #     - POSTGRES_DB=msc_sales
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+
+volumes:
+  chroma_data:
+  postgres_data:
